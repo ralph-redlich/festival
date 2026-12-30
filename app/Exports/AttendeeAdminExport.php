@@ -49,7 +49,7 @@ class AttendeeAdminExport implements FromQuery, WithHeadings, WithTitle, ShouldA
             $attendee->name,
             $attendee->email,
             $attendee->phone,
-            $attendee->event->name,
+            $attendee->event?->name,
             $attendee->created_at->format('Y-m-d'),
             $attendee->waiting_status ? 'Waiting list' : 'Attendee',
             $attendee->opt_in ? 'Yes' : 'No',

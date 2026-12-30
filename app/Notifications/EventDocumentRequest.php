@@ -50,7 +50,7 @@ class EventDocumentRequest extends Notification
                     ->greeting('Hello,')
                     ->line('The organisers are waiting to approve your event but they are missing some documents:')
                     ->line($this->message)
-                    ->action('Login to Dashboard', url(route('dashboard')))
+                    ->action('Login to Dashboard', url('/dashboard'))
                     ->line('Once the documents are uploaded you may notify the festival organisers to speed up the process.')
                     ->line('Thank you for your cooperation!');
     }

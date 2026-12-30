@@ -51,7 +51,7 @@
                         font-medium">Contact</a>
 
                         @role('organiser')
-                            <a href="{{ route('dashboard') }}" class="hover:bg-indigo-600 hover:text-white hover:bg-olive-600 px-3 py-2 rounded-md
+                            <a href="{{ url('/dashboard') }}" class="hover:bg-indigo-600 hover:text-white hover:bg-olive-600 px-3 py-2 rounded-md
                     text-sm font-bold">Dashboard</a>
                         @endrole
 
@@ -61,7 +61,7 @@
                         @endrole
 
                         @role('admin')
-                        <a href="{{ route('admin.dashboard') }}" class="hover:text-white hover:bg-olive-600 px-3 py-2 rounded-md
+                        <a href="{{ url('/admin') }}" class="hover:text-white hover:bg-olive-600 px-3 py-2 rounded-md
                     font-bold">Admin Dashboard</a>
                         @endrole
 
@@ -113,11 +113,11 @@
                     ring-1 ring-black ring-opacity-5 focus:outline-none z-50" role="menu" aria-orientation="vertical" aria-labelledby="user-menu-button" tabindex="-1">
                         <!-- Active: "bg-gray-100", Not Active: "" -->
                             @role('organiser')
-                            <a href="{{ route('dashboard') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-200" role="menuitem" tabindex="1" id="user-menu-item-1">Dashboard</a>
+                            <a href="{{ url('/dashboard') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-200" role="menuitem" tabindex="1" id="user-menu-item-1">Dashboard</a>
                             @endrole
                             @role('admin')
-                            <a href="{{ route('admin.dashboard') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-200" role="menuitem" tabindex="1" id="user-menu-item-1">Admin Dashboard</a>
-                            <a href="{{ route('admin.organisers') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-200" role="menuitem" tabindex="1" id="user-menu-item-1">Organisers</a>
+                            <a href="{{ url('/admin') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-200" role="menuitem" tabindex="1" id="user-menu-item-1">Admin Dashboard</a>
+                            <a href="{{ url('/admin/organisers') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-200" role="menuitem" tabindex="1" id="user-menu-item-1">Organisers</a>
                             @endrole
                             <a href="{{ route('logout') }}"
                                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-200" role="menuitem" tabindex="2"
@@ -150,10 +150,10 @@
                 <a href="/join-us" class="text-red-700 hover:bg-gray-700 hover:text-white block px-3 py-2 rounded-md text-base font-bold uppercase">Registration</a>
             @endguest
             @role('admin')
-            <a href="{{ route('admin.dashboard') }}" class="text-gray-700 hover:bg-gray-700 hover:text-white block px-3 py-2 rounded-md text-base font-bold ">Admin Dashboard</a>
+            <a href="{{ url('/admin') }}" class="text-gray-700 hover:bg-gray-700 hover:text-white block px-3 py-2 rounded-md text-base font-bold ">Admin Dashboard</a>
             @endrole
             @role('organiser')
-            <a href="{{ route('dashboard') }}" class="text-gray-700 hover:bg-gray-700 hover:text-white block px-3 py-2 rounded-md text-base font-bold ">Dashboard</a>
+            <a href="{{ url('/dashboard') }}" class="text-gray-700 hover:bg-gray-700 hover:text-white block px-3 py-2 rounded-md text-base font-bold ">Dashboard</a>
             @endrole
             @hasanyrole('organiser|attendee')
             <a href="{{ route('attendee.bookings') }}" class="text-gray-700 hover:bg-gray-700 hover:text-white block px-3 py-2 rounded-md text-base font-bold ">My Bookings</a>

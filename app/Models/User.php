@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     use HasApiTokens, HasFactory, Notifiable, hasRoles;
 
@@ -41,6 +43,24 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
     ];
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return match ($panel->getId()) {
+            'admin' => $this->hasRole('admin'),
+            'organiser' => $this->hasRole('organiser'),
+            default => false,
+        };
+    }
+
+    public function homeUrl(): string
+    {
+        return match (true) {
+            $this->hasRole('admin') => url('/admin'),
+            $this->hasRole('attendee') => route('events'),
+            default => url('/dashboard'),
+        };
+    }
 
     public function organiser()
     {

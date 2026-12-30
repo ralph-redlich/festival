@@ -2,75 +2,69 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Concerns\ResolvesActivationLink;
 use App\Http\Controllers\Controller;
-use App\Models\Organiser;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Display the registration view.
-     *
-     * @return \Illuminate\View\View
-     */
-    public function create()
-    {
-        return view('auth.register');
-    }
+    use ResolvesActivationLink;
 
     /**
-     * Handle an incoming registration request.
+     * Activate an organiser's account from the signed link they were emailed.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\RedirectResponse
+     * @return RedirectResponse
      *
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
      */
     public function store(Request $request)
     {
-        $existingUser = User::where('email', $request->email)->first();
+        $organiser = $this->organiserFromLink($request);
+
+        if (! $organiser) {
+            return $this->deadLink();
+        }
+
+        $existingUser = User::where('email', $organiser->email)->first();
         $keepPassword = $existingUser && $request->boolean('keep_password');
 
-        $rules = [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'exists:organisers,email'],
-        ];
+        $request->validate([
+            'password' => $keepPassword
+                ? ['required', 'string']
+                : ['required', 'confirmed', Rules\Password::defaults()],
+        ]);
+
+        if ($keepPassword && ! Hash::check($request->password, $existingUser->password)) {
+            throw ValidationException::withMessages(['password' => 'That is not the current password for this account.']);
+        }
+
+        $user = $existingUser ?? new User(['email' => $organiser->email]);
+        $user->name = $organiser->name;
 
         if (! $keepPassword) {
-            $rules['password'] = ['required', 'confirmed', Rules\Password::defaults()];
+            $user->password = Hash::make($request->password);
+            $user->setRememberToken(Str::random(60));
         }
 
-        $request->validate($rules);
-
-        if ($existingUser) {
-            $data = ['name' => $request->name];
-
-            if (! $keepPassword) {
-                $data['password'] = Hash::make($request->password);
-            }
-
-            $existingUser->update($data);
-            $user = $existingUser;
-        } else {
-            $user = User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                'organiser_id' => 0,
-            ]);
+        if (! $user->exists) {
+            $user->organiser_id = 0;
         }
+
+        $user->save();
 
         if (! $user->hasRole('organiser')) {
             $user->assignRole('organiser');
         }
 
-        $organiser = Organiser::where('email', $user->email)->first();
         $organiser->update([
             'user_id' => $user->id,
             'status' => 'activated',
@@ -85,27 +79,6 @@ class RegisteredUserController extends Controller
         Auth::login($user);
 
         return redirect(RouteServiceProvider::HOME);
-    }
-
-    public function storeAdmin(Request $request)
-    {
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
-
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-        ]);
-
-        $user->assignRole('admin');
-
-        Auth::login($user);
-
-        return redirect()->route('admin.dashboard');
     }
 
     public function storeAttendee(Request $request)
@@ -124,7 +97,7 @@ class RegisteredUserController extends Controller
 
         $user->assignRole('attendee');
 
-        \Session::flash('created', "Your account can been created");
+        \Session::flash('created', 'Your account can been created');
 
         Auth::login($user);
 

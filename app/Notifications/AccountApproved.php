@@ -45,7 +45,7 @@ class AccountApproved extends Notification
         return (new MailMessage)
                     ->greeting('Hello,')
                     ->line('Your account has been approved. Click on the link below to finalise your registration')
-                    ->action('Register account', url(route('account.activate', ['account' => $organiser->id])))
+                    ->action('Register account', $organiser->activationUrl())
                     ->line('Thank you for being the part of our festival');
     }
 

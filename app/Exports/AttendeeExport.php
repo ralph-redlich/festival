@@ -52,7 +52,7 @@ class AttendeeExport implements FromQuery, WithHeadings, WithTitle, ShouldAutoSi
           $attendee->name,
           $attendee->email,
           $attendee->phone,
-          $attendee->event->name,
+          $attendee->event?->name,
           $attendee->created_at->format('Y-m-d'),
           $status,
         ];
