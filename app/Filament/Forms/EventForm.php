@@ -7,6 +7,8 @@ use App\Models\Venue;
 use App\Services\FestivalService;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -41,6 +43,21 @@ class EventForm
         'outdoor' => 'Outdoor',
         'online' => 'Online',
     ];
+
+    public const VISIBILITIES = [
+        'public' => 'Public',
+        'private' => 'Private',
+        'external' => 'External booking',
+    ];
+
+    public static function visibility(?Event $event): string
+    {
+        return match (true) {
+            (bool) $event?->is_external_booking => 'external',
+            (bool) $event?->is_private => 'private',
+            default => 'public',
+        };
+    }
 
     /**
      * @param  bool  $festivalDatesOnly  limit the date picker to the festival week (organisers)
@@ -110,9 +127,31 @@ class EventForm
             ]),
 
             Section::make('Attendance')->columns(2)->columnSpanFull()->schema([
-                Toggle::make('is_private')
-                    ->label('Private event')
-                    ->helperText('Listed on the site without a registration form.'),
+                Radio::make('visibility')
+                    ->label('Event visibility')
+                    ->options(self::VISIBILITIES)
+                    ->descriptions([
+                        'public' => 'People book on this site.',
+                        'private' => 'Listed on the site without a registration form.',
+                        'external' => 'People book on a page hosted elsewhere.',
+                    ])
+                    ->required()
+                    ->live()
+                    ->default('public')
+                    ->afterStateHydrated(fn (Radio $component, ?Event $record) => $component->state(self::visibility($record)))
+                    ->dehydrated(false),
+                // The radio above is stored in these two columns.
+                Hidden::make('is_private')->dehydrateStateUsing(fn (Get $get) => $get('visibility') === 'private'),
+                Hidden::make('is_external_booking')->dehydrateStateUsing(fn (Get $get) => $get('visibility') === 'external'),
+                TextInput::make('external_booking_url')
+                    ->label('Booking page address')
+                    ->placeholder('https://example.com/book')
+                    ->url()
+                    ->maxLength(255)
+                    ->required(fn (Get $get) => $get('visibility') === 'external')
+                    ->visible(fn (Get $get) => $get('visibility') === 'external')
+                    ->dehydratedWhenHidden()
+                    ->dehydrateStateUsing(fn ($state, Get $get) => $get('visibility') === 'external' ? $state : null),
                 Toggle::make('wheelchair_accessible')->label('Wheelchair accessible'),
                 Toggle::make('limited')->label('Limited spaces')->live(),
                 TextInput::make('attendees')
@@ -123,6 +162,12 @@ class EventForm
                     ->visible(fn (Get $get) => (bool) $get('limited'))
                     ->dehydratedWhenHidden()
                     ->dehydrateStateUsing(fn ($state, Get $get) => $get('limited') ? (int) $state : 0),
+                Toggle::make('disable_waiting_list')
+                    ->label('Disable waiting list')
+                    ->helperText('Once fully booked, people see that bookings are closed instead of joining a waiting list.')
+                    ->visible(fn (Get $get) => (bool) $get('limited'))
+                    ->dehydratedWhenHidden()
+                    ->dehydrateStateUsing(fn ($state, Get $get) => $get('limited') && $state),
                 TextInput::make('phone')
                     ->label('Contact phone')
                     ->tel()

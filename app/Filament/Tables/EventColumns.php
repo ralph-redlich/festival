@@ -43,12 +43,13 @@ class EventColumns
             ->label('Attendees')
             ->badge()
             ->getStateUsing(fn (Event $record) => match (true) {
+                (bool) $record->is_external_booking => 'External',
                 (bool) $record->is_private => 'Private',
                 (bool) $record->limited => "{$record->booked_count} / {$record->attendees}",
                 default => (string) $record->booked_count,
             })
             ->color(fn (Event $record) => match (true) {
-                (bool) $record->is_private => 'gray',
+                $record->is_external_booking || $record->is_private => 'gray',
                 $record->limited && $record->booked_count >= $record->attendees => 'danger',
                 (bool) $record->limited => 'info',
                 default => 'success',

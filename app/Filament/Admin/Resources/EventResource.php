@@ -69,9 +69,14 @@ class EventResource extends Resource
                     ->badge()
                     ->getStateUsing(fn (Event $record) => array_map(fn ($key) => EventForm::TARGETS[$key] ?? $key, EventForm::decode($record->target)))
                     ->placeholder('Not set'),
+                TextEntry::make('visibility')
+                    ->getStateUsing(fn (Event $record) => EventForm::VISIBILITIES[EventForm::visibility($record)]),
+                TextEntry::make('external_booking_url')
+                    ->label('Booking page')
+                    ->visible(fn (Event $record) => (bool) $record->is_external_booking),
                 TextEntry::make('spaces')
                     ->label('Limited spaces')
-                    ->getStateUsing(fn (Event $record) => $record->limited ? "Yes, {$record->attendees} spaces" : 'No limit set'),
+                    ->getStateUsing(fn (Event $record) => $record->limited ? "Yes, {$record->attendees} spaces".($record->disable_waiting_list ? ', no waiting list' : '') : 'No limit set'),
                 TextEntry::make('phone')->label('Contact phone')->placeholder('Not set'),
                 TextEntry::make('leader_name')->label('Facilitator')->placeholder('Not set'),
                 TextEntry::make('leader_email')->label('Facilitator email')->placeholder('Not set'),
