@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-A Laravel 10 application for running a festival: organisers submit events (with venues, dates, capacity), attendees book/register for them, and admins review and approve everything through both a custom admin area and a Filament admin panel. Frontend uses Blade + Livewire + Alpine.js + Tailwind, built with Laravel Mix.
+A Laravel 13 application for running a festival: organisers submit events (with venues, dates, capacity), attendees book/register for them, and admins review and approve everything. The back end is two Filament 5 panels; the public site uses Blade + Livewire 4 + Alpine.js + Tailwind, built with Laravel Mix.
 
 ## Commands
 
@@ -37,7 +37,7 @@ vendor/bin/phpunit tests/Feature/EventReminderTest.php
 # Lint / style (StyleCI config in .styleci.yml runs remotely; Pint is available locally)
 vendor/bin/pint
 
-# Filament panel resource generation (admin panel lives at /administrator)
+# Republish Filament assets after upgrading
 php artisan filament:upgrade
 ```
 
@@ -47,25 +47,26 @@ php artisan filament:upgrade
 
 - **Organiser** `belongsTo User`, and `hasManyThrough Event` (via User). A `User` becomes an organiser by having an `Organiser` record (`User::organiser()` is `hasOne`).
 - **Event** `belongsTo Venue`, `belongsTo User` (the organiser's user account, giving `Event::organiser()` via `hasOneThrough`), `belongsToMany Document`, `hasMany Attendee`, `hasMany Booking`. Soft-deletes. Uses Spatie MediaLibrary for a single `cover` image (disk `covers`, `thumb` conversion 368x232). `scopeApproved()` filters `status = 'published'` ordered by start date/time — this is the query used everywhere the public-facing event list is built.
-  - **Visibility** is one of three mutually-exclusive states, submitted from event forms as a single `visibility` radio (`public`/`private`/`external`) and resolved server-side (`EventController::visibilityFields()`) into two DB columns: `is_private` (listed, but no booking) and `is_external_booking` + `external_booking_url` (booking happens on a third-party site — the Livewire `BookingPanel` renders a "Book now" link instead of the registration form). Public is simply both flags false. Any code branching on event bookability should check `is_external_booking` before `is_private`.
+  - **Visibility** is one of three mutually-exclusive states, chosen in the event form as a single `visibility` radio (`public`/`private`/`external`) and stored by `App\Filament\Forms\EventForm` into two DB columns: `is_private` (listed, but no booking) and `is_external_booking` + `external_booking_url` (booking happens on a third-party site — the Livewire `BookingPanel` renders a "Book now" link instead of the registration form). Public is simply both flags false. Any code branching on event bookability should check `is_external_booking` before `is_private`.
 - **Attendee**: a booking-line for a single event (`belongsTo Event`, `belongsTo User`), with a `waiting_status` flag distinguishing confirmed (`Event::booked()`) from waitlisted (`Event::waiting()`) registrations. `AttendeeObserver` (app/Observers) hooks into its lifecycle.
 - **Booking**: groups attendees registered together (`hasMany` from Event's perspective via `belongsTo` on Booking); generates its own unique ID (`newUniqueId()`).
 - **Venue** `hasMany Event`.
 - **Document**: organiser-uploaded compliance docs (e.g. Garda vetting/insurance), `belongsToMany Event`.
-- **Setting**: key/value admin-configurable settings, managed through the Filament `SettingResource`.
+- **Setting**: key/value admin-configurable settings, managed on the admin panel's Settings page.
 
 Festival-wide dates (not per-event) come from `config/festival.php` (`festival_start_date`/`festival_end_date`), cached and exposed via `App\Services\FestivalService`.
 
 ### Roles and access control
 
-Uses `spatie/laravel-permission` (`HasRoles` on `User`). Two roles gate routes in `routes/web.php`: `admin` and `organiser`. Route groups:
-- `middleware('role:admin')` under `/admin/*` — approval, publishing/unpublishing events, exporting attendees/organisers, managing venues.
-- `middleware('role:organiser')` plus a custom `disabled` middleware (`App\Http\Middleware\DisabledOrganiser`) under `/dashboard/*` — an organiser's own event/document/attendee management. The `disabled` middleware blocks organisers whose account has been disabled by an admin.
-- A separate Filament panel (`App\Providers\Filament\AdministratorPanelProvider`) is mounted at `/administrator` for a lower-level admin UI (currently only `User` and `Setting` resources) — distinct from the custom `/admin` dashboard built with Blade/Livewire.
+Uses `spatie/laravel-permission` (`HasRoles` on `User`). `User::canAccessPanel()` decides who gets into each Filament panel; both sign in through the site's `/login`.
+- `admin` panel at `/admin` (`app/Filament/Admin`): events, organisers, attendees, venues, users, settings.
+- `organiser` panel at `/dashboard` (`app/Filament/Organiser`): an organiser's own events, attendees, documents and profile. Queries are scoped to the signed-in user, and `DisabledOrganiser` blocks disabled accounts.
+- Shared form and table pieces live in `app/Filament/Forms` and `app/Filament/Tables`; business rules in `app/Services` and `app/Policies`.
+- Organisers activate their account from a signed, emailed link (`Organiser::activationUrl()`).
 
 ### Event lifecycle
 
-Events move through statuses (`draft`, submitted, `published`, cancelled, etc. — see `EventController` and admin routes: `event.save-draft`, `event.update-and-submit`, `admin.event.approve`, `admin.event.unpublish`, `event.cancel`). Admins can request additional documents from an organiser before approving (`admin.event.request-docs`). Only `published` events (via `scopeApproved`) are shown to the public.
+Events move through statuses (`draft`, `pending`, `published`, `cancelled`, `archived` — see `App\Services\EventService`). Admins can request documents from an organiser before approving. Only `published` events (via `scopeApproved`) are shown to the public.
 
 ### Notifications & background jobs
 
@@ -73,7 +74,7 @@ Queued jobs in `app/Jobs` handle transactional email: `BookingEmailToAttendee`, 
 
 ### Livewire components
 
-`app/Livewire` holds the interactive pieces composed into Blade pages: event/attendee/organiser listing and admin tables (`EventList`, `AttendeeList`, `OrganiserListAdmin`, `AdminEvents`, `AdminAttendees`), the booking flow (`BookingPanel`, `BookingDateForm`, `BookingList`, `BookingCancellationPanel`), and misc UI (`HomepageBanner`, `VenueEntry`).
+`app/Livewire` holds the public-site pieces only: the event list and the booking flow (`BookingPanel`, `BookingList`, `BookingCancellationPanel`).
 
 ### Testing
 

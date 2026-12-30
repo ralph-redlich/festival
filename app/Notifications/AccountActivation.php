@@ -45,7 +45,7 @@ class AccountActivation extends Notification
         return (new MailMessage)
             ->greeting('Hello,')
             ->line('Thank you for submitting your application! Click on the link below to finalise your registration.')
-            ->action('Activate account', url(route('account.activate', ['account' => $organiser->id])))
+            ->action('Activate account', $organiser->activationUrl())
             ->line('Thank you for being the part of our festival');
     }
 

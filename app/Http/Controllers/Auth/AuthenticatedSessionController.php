@@ -5,15 +5,17 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Providers\RouteServiceProvider;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
 {
     /**
      * Display the login view.
      *
-     * @return \Illuminate\View\View
+     * @return View
      */
     public function create()
     {
@@ -23,8 +25,7 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      *
-     * @param  \App\Http\Requests\Auth\LoginRequest  $request
-     * @return \Illuminate\Http\RedirectResponse
+     * @return RedirectResponse
      */
     public function store(LoginRequest $request)
     {
@@ -32,12 +33,15 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        if (Auth::user()->hasRole('admin')) {
-            return redirect()->route('admin.dashboard');
+        if (Auth::user()->hasAnyRole(['admin', 'attendee'])) {
+            return redirect(Auth::user()->homeUrl());
         }
 
-        if (Auth::user()->hasRole('attendee')) {
-            return redirect()->route('events');
+        // A signed-out visit to /admin (by whoever used this browser before) must not send an organiser there.
+        $intended = (string) parse_url($request->session()->get('url.intended', ''), PHP_URL_PATH);
+
+        if (preg_match('#/admin(/|$)#', $intended)) {
+            $request->session()->forget('url.intended');
         }
 
         return redirect()->intended(RouteServiceProvider::HOME);
@@ -46,8 +50,7 @@ class AuthenticatedSessionController extends Controller
     /**
      * Destroy an authenticated session.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\RedirectResponse
+     * @return RedirectResponse
      */
     public function destroy(Request $request)
     {

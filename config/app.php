@@ -194,7 +194,8 @@ return [
         // App\Providers\BroadcastServiceProvider::class,
         App\Providers\EventServiceProvider::class,
         App\Providers\HorizonServiceProvider::class,
-        App\Providers\Filament\AdministratorPanelProvider::class,
+        App\Providers\Filament\AdminPanelProvider::class,
+        App\Providers\Filament\OrganiserPanelProvider::class,
         App\Providers\RouteServiceProvider::class,
 
     ],

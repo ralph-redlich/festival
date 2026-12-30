@@ -43,7 +43,7 @@ class EventSubmitted extends Notification
         return (new MailMessage)
             ->greeting('Hello admins,')
             ->line('New event has been submitted.')
-            ->action('View details', url(route('admin.event.show', $this->event)))
+            ->action('View details', url('/admin/events/' . $this->event->id))
             ->line('Once approved the event will be added to public list.');
     }
 

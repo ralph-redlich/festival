@@ -15,7 +15,7 @@
         <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">Activate your account</h2>
         <p class="mt-2 text-center text-sm text-gray-600">
           Or
-          <a href="#" class="font-medium text-indigo-600 hover:text-indigo-500"> login if you have activated it already </a>
+          <a href="{{ route('login') }}" class="font-medium text-indigo-600 hover:text-indigo-500"> login if you have activated it already </a>
         </p>
       </div>
 
@@ -28,13 +28,9 @@
         </div>
       @endif
 
-      <form class="mt-8 space-y-6" action="{{ route('register') }}" method="POST"
+      <form class="mt-8 space-y-6" action="{{ $action }}" method="POST"
             @if ($existingAccount) x-data="{ keepPassword: '0' }" @endif>
         @csrf
-        <input type="hidden" name="remember" value="true">
-        <input type="hidden" name="name" value="{{ $user->name }}">
-        <input type="hidden" name="email" value="{{ $user->email }}">
-
         @if ($existingAccount)
           <div class="mt-4 space-y-2">
             <label class="flex items-center">
@@ -49,13 +45,17 @@
         @endif
 
         <!-- Password -->
-        <div class="mt-4" @if ($existingAccount) x-show="keepPassword === '0'" @endif>
-          <x-label for="password" :value="__('Password')" />
+        <div class="mt-4">
+          @if ($existingAccount)
+            <label for="password" class="block font-medium text-sm text-gray-700" x-text="keepPassword === '1' ? 'Current password' : 'New password'">Password</label>
+          @else
+            <x-label for="password" :value="__('Password')" />
+          @endif
 
           <x-input id="password" class="block mt-1 w-full"
                    type="password"
                    name="password"
-                   :required="! $existingAccount" autocomplete="new-password" />
+                   required />
         </div>
 
         <!-- Confirm Password -->
@@ -64,7 +64,8 @@
 
           <x-input id="password_confirmation" class="block mt-1 w-full"
                    type="password"
-                   name="password_confirmation" :required="! $existingAccount" />
+                   name="password_confirmation"
+                   :required="! $existingAccount" x-bind:required="keepPassword === '0'" />
         </div>
 
         <div>

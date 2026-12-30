@@ -45,7 +45,7 @@ class ApplicationSubmitted extends Notification
         return (new MailMessage)
             ->greeting('Hello admins,')
             ->line('New organiser application has been submitted, you can view the details below')
-            ->action('New organiser', url(route('organiser.show', ['organiser' => $organiser->id])))
+            ->action('New organiser', url('/admin/organisers/' . $organiser->id))
             ->line('They will star submitting events once they activate the account.');
     }
 

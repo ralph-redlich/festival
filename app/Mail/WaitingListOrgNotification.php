@@ -49,7 +49,7 @@ class WaitingListOrgNotification extends Mailable
             markdown: 'email.waiting-list-org-notification',
             with: [
                 'event' => $this->event,
-                'url' =>  route('dashboard'),
+                'url' =>  url('/dashboard'),
             ]
         );
     }

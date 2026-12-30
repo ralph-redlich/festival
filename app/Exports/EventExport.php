@@ -39,16 +39,16 @@ class EventExport implements FromCollection, WithHeadings, WithTitle, ShouldAuto
         }
 
         if($event->type != 'online') {
-            $venue = $event->venue->name.', '.$event->venue->town.', '.$event->venue->eircode;
+            $venue = collect([$event->venue?->name, $event->venue?->town, $event->venue?->eircode])->filter()->implode(', ');
         }
 
         return [
             $event->name,
-            $event->user->organiser->name,
+            $event->user?->organiser?->name,
             $event->start_date,
             $time,
             $venue,
-            json_decode($event->target),
+            implode(', ', json_decode($event->target ?? '[]', true) ?: []),
             $event->type,
             $event->status,
         ];

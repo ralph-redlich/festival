@@ -4,7 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Models\Organiser;
 use Closure;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 class DisabledOrganiser
@@ -12,15 +14,14 @@ class DisabledOrganiser
     /**
      * Handle an incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
-     * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
+     * @param  Closure(Request): (Response|RedirectResponse)  $next
+     * @return Response|RedirectResponse
      */
     public function handle(Request $request, Closure $next)
     {
         if (Auth::user()) {
             $organiser = Organiser::where('user_id', Auth::id())->first();
-            if ($organiser->status == 'disabled') {
+            if ($organiser?->status === 'disabled') {
                 Auth::logout();
 
                 return redirect('/#messages')->with('disabled', 'The account has been disabled');
