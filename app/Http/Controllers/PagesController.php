@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Setting;
 use App\Models\Venue;
 use App\Services\FestivalService;
+use Carbon\Carbon;
 
 class PagesController extends Controller
 {
@@ -25,7 +26,14 @@ class PagesController extends Controller
         $start_date = FestivalService::festival_start_date();
         $end_date = FestivalService::festival_end_date();
 
-        return view('pages.home', compact('events', 'towns', 'target', 'start_date', 'end_date'));
+        $upcoming = FestivalService::upcomingDates();
+        $last_year = FestivalService::lastEditionYear();
+        $next_year = $upcoming ? Carbon::parse($upcoming['start'])->year : $last_year + 1;
+        $programme = FestivalService::latestProgramme();
+
+        return view('pages.'.FestivalService::homepage(), compact(
+            'events', 'towns', 'target', 'start_date', 'end_date', 'upcoming', 'last_year', 'next_year', 'programme',
+        ));
     }
 
     public function events()
